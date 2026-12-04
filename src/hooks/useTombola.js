@@ -21,7 +21,7 @@ import {
   indiceBajoFlecha,
   normalizar,
 } from '../utils/geometria.js';
-import { aleatorioEntre, colorSector, validarPremios } from '../utils/premios.js';
+import { aleatorioEntre, colorSector, enteroAleatorio, validarPremios } from '../utils/premios.js';
 import { useAudio, usePrecargaImagenes } from './useAudio.js';
 import {
   borrarEstadoGuardado,
@@ -251,14 +251,18 @@ export function useTombola(dibujarRef, modo) {
     }
 
     const fuerza = Math.min(Math.max(fuerzaRaw, 0), 1);
-    const vueltasBase = VUELTAS_CARGA_MIN + fuerza * (VUELTAS_CARGA_MAX - VUELTAS_CARGA_MIN);
-    const vueltasTotal = vueltasBase + aleatorioEntre(0, VUELTAS_ALEATORIAS_MAX);
-    const casillas = Math.max(1, Math.round(vueltasTotal * total));
-
     const arco = arcoDe(total);
     const anguloInicial = normalizar(anguloRef.current);
     const indiceActual = indiceBajoFlecha(anguloInicial, total);
-    const indiceGanador = (((indiceActual - casillas) % total) + total) % total;
+
+    // El ganador se sortea primero y de forma uniforme; la fuerza solo decide
+    // cuántas vueltas completas da la rueda para llegar a él. Derivarlo de la
+    // fuerza (un tiempo medible en ms) dejaba sectores con el doble de probabilidad.
+    const indiceGanador = enteroAleatorio(total);
+    const vueltasBase = VUELTAS_CARGA_MIN + fuerza * (VUELTAS_CARGA_MAX - VUELTAS_CARGA_MIN);
+    const vueltas = Math.round(vueltasBase + aleatorioEntre(0, VUELTAS_ALEATORIAS_MAX));
+    const avance = (((indiceActual - indiceGanador) % total) + total) % total;
+    const casillas = vueltas * total + avance;
 
     // En algunos giros la rueda se frena al borde: al azar rebota o vence la flecha y pasa.
     const tieneSuspenso = total >= 4 && aleatorioEntre(0, 1) < PROB_SUSPENSO_FLECHA;
